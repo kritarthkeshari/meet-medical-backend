@@ -57,7 +57,6 @@ Nurse_Booking_Postman_Collection.json
 config.bat
 
 # Local secrets and build/temp output
-.env
 .next/
 .tmp/
 .test-tmp/
