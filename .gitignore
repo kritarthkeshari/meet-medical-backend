@@ -1,0 +1,63 @@
+# Dependency directories
+node_modules/
+
+# TypeScript build outputs
+dist/
+build/
+
+# Environment configurations and secrets
+.env.development.local
+.env.test.local
+.env.production.local
+.prodenv
+
+# Log files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+logs/
+
+# Diagnostic reports
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor/IDE configurations
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.classpath
+.project
+.settings/
+
+# Test coverage
+coverage/
+.nyc_output/
+src/docnity-firebase-notification.json
+Nurse_Booking_Postman_Collection.json
+*.docx
+# Database archives and restore artifacts contain private application data
+/dump/
+
+# Database backups hold patient data and must never be committed
+*.dmp
+config.bat
+
+# Local secrets and build/temp output
+.env
+.next/
+.tmp/
+.test-tmp/

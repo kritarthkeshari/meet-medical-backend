@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: docnity-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: docnity-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  backend:
+    build:
+      context: .
+      target: development
+    container_name: docnity-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - PORT=${PORT}
+      - NODE_ENV=${NODE_ENV}
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      # Must point at the `redis` service, not localhost — inside this container
+      # 127.0.0.1 is the backend itself, so every Redis command hangs until it
+      # times out ("Command timed out") and staff presence never gets written.
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      # firebase.ts only initialises when PROJECT_ID *and* CLIENT_EMAIL *and*
+      # PRIVATE_KEY are all present. Passing only the project id left the SDK
+      # uninitialised inside the container, so every push was silently mocked
+      # instead of being delivered.
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL}
+      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY}
+      - TURN_URLS=${TURN_URLS}
+      - TURN_USERNAME=${TURN_USERNAME}
+      - TURN_CREDENTIAL=${TURN_CREDENTIAL}
+      - SMS_GATEWAY_API_KEY=${SMS_GATEWAY_API_KEY}
+      - WHATSAPP_API_KEY=${WHATSAPP_API_KEY}
+      # Razorpay payment gateway — required for wallet top-ups and booking
+      # payments. These were missing from the container environment, which
+      # caused Razorpay SDK to initialise without credentials and every payment
+      # attempt to fail with "Payments are not configured. Please contact support."
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET}
+      # Docnity AI (RAG). Without the key the assistant is off and the app
+      # falls back to its local guide.
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  redis_data:

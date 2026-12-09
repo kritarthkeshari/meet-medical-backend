@@ -1,0 +1,1382 @@
+{
+  "info": {
+    "name": "Docnity Partner App - Nurse APIs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Nurse partner APIs for the Docnity partner app.\n\nFull lifecycle: signup/login -> go online with GPS -> see nursing bookings near you -> accept (claim) -> stream live location while travelling -> advance status to completion.\n\n## Setup\n1. Set `baseUrl` to the **server root only**: `http://localhost:5000` (no path!). Every request already carries its full `/api/v1/partner/nurse/...` path.\n2. Run **Auth > Login Nurse**. The token is stored in `token` automatically.\n3. Run **Profile > Go Online (save GPS)** - otherwise `/requests/nearby` returns 400.\n\n## Getting 404 / \"route not found\"?\nTwo usual causes:\n1. **A Postman Environment is overriding `baseUrl`.** The doctor collection sets `baseUrl` to `http://localhost:5000/api/v1/partner/doctor`; environment variables beat collection variables, so nurse calls end up at `/partner/doctor/...` and 404. Deselect that environment, or set its `baseUrl` to `http://localhost:5000`.\n2. **You used the old `Nurse_Booking_Postman_Collection.json`.** It points at `/api/v1/nursing/requests/staff`, a different (patient-side) module. Use THIS collection instead.\n\n## All routes (prefix `/api/v1/partner/nurse`)\n| # | Method | Path | Purpose |\n|---|---|---|---|\n| 1 | POST | `/auth/register` | Nurse registration |\n| 2 | POST | `/auth/login` | Nurse login |\n| 3 | GET | `/profile` | Nurse profile |\n| 4 | GET | `/profile/toggle-status` | Online state + saved coords |\n| 5 | PATCH | `/profile/toggle-status` | Go online / offline (+GPS) |\n| 6 | POST | `/device-token` | Register FCM push token |\n| 7 | PATCH | `/location` | Stream live location |\n| 8 | GET | `/requests/nearby` | **Bookings near me (job feed)** |\n| 9 | GET | `/requests` | My bookings (all statuses) |\n| 10 | GET | `/requests/:requestId` | One booking |\n| 11 | POST | `/requests/:requestId/accept` | Accept / claim a booking |\n| 12 | PATCH | `/requests/:requestId/status` | Change booking status |\n\n## Matching rules\nBookings are matched to nurses by **GPS distance only** (address text is ignored). A booking appears in `/requests/nearby` only if: unclaimed, `scheduledAt` in the **future**, has coordinates, and within `radiusKm` (default 15).\n\n## Status values by source\n| source | valid statuses |\n|---|---|\n| `SERVICE_BOOKING` (what the patient app creates via `POST /bookings`) | PENDING, ACCEPTED, ON_THE_WAY, IN_PROGRESS, COMPLETED, CANCELLED |\n| `NURSING_REQUEST` (`POST /nursing/requests`) | PENDING, NURSE_ASSIGNED, ACCEPTED, ON_THE_WAY, ARRIVED, IN_PROGRESS, COMPLETED, CANCELLED |\n\nAccept/status take an id from either table; the server resolves which. Branch on `source` for valid statuses.\n\n## Envelope\n`{ \"status\": \"success\", \"data\": { ... } }` / errors `{ \"status\": \"error\", \"message\": \"...\" }`\n\n## Attendance (mark visit complete)\nUse folder “Accept & Status Changes → Request Close OTP” then “Verify OTP & Close Booking” ({ \"otp\": \"1234\" }). The OTP is sent to the patient; the nurse enters it.\n## Reschedule\nSee folder “Reschedule (provider)” — PATCH {{apiBase}}/bookings/:id/reschedule.\n\n## Attendance (mark visit complete)\nUse folder “Accept & Status Changes → Request Close OTP” then “Verify OTP & Close Booking” ({ \"otp\": \"1234\" }). The OTP is sent to the patient; the nurse enters it.\n## Reschedule\nSee folder “Reschedule (provider)” — PATCH {{apiBase}}/bookings/:id/reschedule."
+  },
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register Nurse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Creates User(role=STAFF) + StaffProfile(staffType=NURSE), auto-approved so the nurse can work immediately.\n\n**Body**\n- `fullName` string, min 2\n- `phone` string, E.164 e.g. `+919876543210`, unique\n- `email` string, unique\n- `password` string, min 6\n\n**201** `{ data: { token, user, registrationReferenceNo } }`\n**409** phone/email already exists",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Anne Joseph\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"nurse@example.com\",\n  \"password\": \"password123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('token', res.data.token); }",
+                  "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Nurse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Email + password. Rejects any account that isn't STAFF with `staffType = NURSE`.\n\n**200** `{ data: { token, user } }`\n**401** invalid credentials / not a nurse",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nurse@example.com\",\n  \"password\": \"password123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('token', res.data.token); }",
+                  "pm.test('ok', () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Profile & Availability",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "profile"
+              ]
+            },
+            "description": "**200** `{ data: { id, name, phone, email, staffType, verificationStatus, isOnline, rating, latitude, longitude, bio, profilePicUrl } }`\n\n`id` is the **staffProfileId** (the nurse reference on bookings). A 404 means this token isn't a nurse.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Online Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/profile/toggle-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "profile",
+                "toggle-status"
+              ]
+            },
+            "description": "**200** `{ data: { isOnline, latitude, longitude } }` - call on app launch to restore the toggle.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Go Online (save GPS)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/profile/toggle-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "profile",
+                "toggle-status"
+              ]
+            },
+            "description": "Marks the nurse available AND saves their position (used for matching + tracking).\n\n`latitude`/`longitude` are **required when `isOnline` is true**.\n\n**200** `{ data: { isOnline, latitude, longitude } }`\n\n> Use the real device GPS. A hardcoded/default coordinate is exactly what broke matching before.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOnline\": true,\n  \"latitude\": {{latitude}},\n  \"longitude\": {{longitude}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Go Offline",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/profile/toggle-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "profile",
+                "toggle-status"
+              ]
+            },
+            "description": "Stops new dispatch. Coordinates not required. Already-accepted jobs stay assigned.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOnline\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Push Notifications",
+      "item": [
+        {
+          "name": "Register Device Token (FCM)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/device-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "device-token"
+              ]
+            },
+            "description": "Registers the device's Firebase Cloud Messaging token so this nurse receives pushes (e.g. \"New Nursing Request Nearby\" when a booking is created close to them).\n\n**Body**\n- `fcmToken` string, required - the FCM registration token from the device\n- `deviceType` `android` | `ios` | `web`, optional (case-insensitive, stored lowercase)\n\n**200** `{ data: { id, userId, token, deviceType, createdAt } }`\n**400** validation failed\n**401** not authenticated\n\n**Behaviour**\n- Idempotent: re-sending the same token returns the existing row, never duplicates.\n- If that token was previously bound to another user (same handset, different nurse logged in), ownership transfers to the current nurse - otherwise pushes would keep going to whoever registered the device first.\n\n**When to call:** right after login, and whenever Firebase rotates the token (`onTokenRefresh`).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcmToken\": \"c1X4...your_firebase_messaging_device_token...\",\n  \"deviceType\": \"android\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Live Location",
+      "item": [
+        {
+          "name": "Update Live Location",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/location",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "location"
+              ]
+            },
+            "description": "Saves current position (works online or offline). Writes to the profile and the live-tracking cache.\n\n`latitude`/`longitude` required; `heading` (deg), `speed` (m/s), `accuracy` (m) optional.\n\n**200** `{ data: { latitude, longitude, isOnline } }`\n\n**Cadence:** every ~15s or ~25m while online, and continuously between ON_THE_WAY and COMPLETED so the patient can track the nurse.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": {{latitude}},\n  \"longitude\": {{longitude}},\n  \"heading\": 90,\n  \"speed\": 12.5,\n  \"accuracy\": 8\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Bookings",
+      "item": [
+        {
+          "name": "Get Nearby Bookings (job feed)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/nearby?radiusKm={{radiusKm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "nearby"
+              ],
+              "query": [
+                {
+                  "key": "radiusKm",
+                  "value": "{{radiusKm}}",
+                  "description": "1-100, default 15"
+                },
+                {
+                  "key": "latitude",
+                  "value": "",
+                  "description": "optional override",
+                  "disabled": true
+                },
+                {
+                  "key": "longitude",
+                  "value": "",
+                  "description": "optional override",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "**The core feed** - unclaimed, upcoming bookings within `radiusKm`, nearest first.\n\n**200**\n```json\n{ \"data\": {\n  \"radiusKm\": 15,\n  \"origin\": { \"lat\": 22.71, \"lng\": 88.47 },\n  \"count\": 2,\n  \"requests\": [ ... ],\n  \"totalOpen\": 5,\n  \"nearestKm\": 0.3,\n  \"excludedPastCount\": 36\n} }\n```\n\nUse the diagnostics to explain an empty list instead of a blank screen:\n- `totalOpen` - upcoming unclaimed bookings anywhere\n- `nearestKm` - distance to the closest (\"closest is 40km, widen radius\")\n- `excludedPastCount` - hidden only because their date already passed\n\n**400** nurse has no saved location - prompt them to go online / fetch location.\n\n**Every booking object returns the same 20 fields in every status** (nearby, accepted, on-the-way, in-progress, completed):\n```json\n{\n  \"id\": \"uuid\",\n  \"source\": \"SERVICE_BOOKING | NURSING_REQUEST\",\n  \"status\": \"PENDING | ACCEPTED | ON_THE_WAY | IN_PROGRESS | COMPLETED | CANCELLED\",\n  \"serviceName\": \"Elderly Care\",\n  \"serviceType\": \"NURSE_VISIT\",\n  \"carePlan\": null,\n  \"shiftType\": null,\n  \"nurseCount\": 1,\n  \"visitsPerDay\": 1,\n  \"scheduledAt\": \"2026-07-23T04:30:00.000Z\",\n  \"address\": \"Madhyamgram, West Bengal, 700127\",\n  \"estimatedPrice\": 600,\n  \"patientName\": \"Anish Dandapat\",\n  \"patientPhone\": \"8989898989\",\n  \"patientGender\": \"MALE\",\n  \"patientAge\": 65,\n  \"mainConcern\": \"Self\",\n  \"location\": { \"lat\": 22.7132691, \"lng\": 88.4749007 },\n  \"distanceKm\": 0,\n  \"createdAt\": \"2026-07-22T03:04:16.626Z\"\n}\n```\nMissing values come back as `null`, never absent. `distanceKm` is `null` only when the nurse has no saved location.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = (res.data && res.data.requests) || [];",
+                  "if (list.length) {",
+                  "    pm.collectionVariables.set('requestId', list[0].id);",
+                  "    console.log('Nearest:', list[0].serviceName, list[0].distanceKm + 'km', list[0].source);",
+                  "} else {",
+                  "    console.log('None in range. totalOpen=' + res.data.totalOpen, 'nearestKm=' + res.data.nearestKm, 'hiddenPastDated=' + res.data.excludedPastCount);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get My Bookings (all statuses)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACCEPTED",
+                  "description": "optional filter",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "pagination page number",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "items per page",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "time",
+                  "description": "sort by 'time' or 'amount'",
+                  "disabled": true
+                },
+                {
+                  "key": "order",
+                  "value": "asc",
+                  "description": "sort order 'asc' or 'desc'",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Everything assigned to this nurse, from both tables, sorted by `scheduledAt`.\n\n**200** `{ data: { requests: [ ... ] } }`\n\nOptional `?status=` filter (e.g. ACCEPTED, ON_THE_WAY, COMPLETED).\n\n**Every booking object returns the same 20 fields in every status** (nearby, accepted, on-the-way, in-progress, completed):\n```json\n{\n  \"id\": \"uuid\",\n  \"source\": \"SERVICE_BOOKING | NURSING_REQUEST\",\n  \"status\": \"PENDING | ACCEPTED | ON_THE_WAY | IN_PROGRESS | COMPLETED | CANCELLED\",\n  \"serviceName\": \"Elderly Care\",\n  \"serviceType\": \"NURSE_VISIT\",\n  \"carePlan\": null,\n  \"shiftType\": null,\n  \"nurseCount\": 1,\n  \"visitsPerDay\": 1,\n  \"scheduledAt\": \"2026-07-23T04:30:00.000Z\",\n  \"address\": \"Madhyamgram, West Bengal, 700127\",\n  \"estimatedPrice\": 600,\n  \"patientName\": \"Anish Dandapat\",\n  \"patientPhone\": \"8989898989\",\n  \"patientGender\": \"MALE\",\n  \"patientAge\": 65,\n  \"mainConcern\": \"Self\",\n  \"location\": { \"lat\": 22.7132691, \"lng\": 88.4749007 },\n  \"distanceKm\": 0,\n  \"createdAt\": \"2026-07-22T03:04:16.626Z\"\n}\n```\nMissing values come back as `null`, never absent. `distanceKm` is `null` only when the nurse has no saved location.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Booking By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}"
+              ]
+            },
+            "description": "**200** `{ data: { request: { ...same 20 fields... } } }`\n\nNote the envelope: nested under `data.request` (singular); the list uses `data.requests` (plural).\n\n**404** not assigned to this nurse.\n\n**Every booking object returns the same 20 fields in every status** (nearby, accepted, on-the-way, in-progress, completed):\n```json\n{\n  \"id\": \"uuid\",\n  \"source\": \"SERVICE_BOOKING | NURSING_REQUEST\",\n  \"status\": \"PENDING | ACCEPTED | ON_THE_WAY | IN_PROGRESS | COMPLETED | CANCELLED\",\n  \"serviceName\": \"Elderly Care\",\n  \"serviceType\": \"NURSE_VISIT\",\n  \"carePlan\": null,\n  \"shiftType\": null,\n  \"nurseCount\": 1,\n  \"visitsPerDay\": 1,\n  \"scheduledAt\": \"2026-07-23T04:30:00.000Z\",\n  \"address\": \"Madhyamgram, West Bengal, 700127\",\n  \"estimatedPrice\": 600,\n  \"patientName\": \"Anish Dandapat\",\n  \"patientPhone\": \"8989898989\",\n  \"patientGender\": \"MALE\",\n  \"patientAge\": 65,\n  \"mainConcern\": \"Self\",\n  \"location\": { \"lat\": 22.7132691, \"lng\": 88.4749007 },\n  \"distanceKm\": 0,\n  \"createdAt\": \"2026-07-22T03:04:16.626Z\"\n}\n```\nMissing values come back as `null`, never absent. `distanceKm` is `null` only when the nurse has no saved location.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Accept & Status Changes",
+      "item": [
+        {
+          "name": "Accept / Claim Booking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "accept"
+              ]
+            },
+            "description": "Claims the booking. **First nurse wins** - a single conditional DB update, so simultaneous taps cannot both succeed.\n\nStatus becomes `ACCEPTED` (SERVICE_BOOKING) or `NURSE_ASSIGNED` (NURSING_REQUEST). The patient is push-notified.\n\n**200** `{ data: { request } }`\n**409** already assigned / just taken by another nurse -> refresh the feed\n**400** not in an acceptable state\n\n> There is **no reject endpoint** - declining just means not accepting; the booking stays in the pool for other nurses.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set ACCEPTED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "description": "Confirm the job. For NURSING_REQUEST this moves NURSE_ASSIGNED -> ACCEPTED. Valid for both sources.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACCEPTED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set ON_THE_WAY",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "description": "Nurse has set off. **Start streaming `PATCH /location` from here** so the patient can track them. Valid for both sources.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ON_THE_WAY\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set ARRIVED (NURSING_REQUEST only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "description": "Reached the patient. **Only valid when `source` is `NURSING_REQUEST`** - SERVICE_BOOKING has no ARRIVED and returns 400. Skip straight to IN_PROGRESS for those.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ARRIVED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "description": "Care has started. Valid for both sources.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set COMPLETED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "description": "Visit finished (stamps `completedAt` for SERVICE_BOOKING). Stop the location stream. Valid for both sources.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set CANCELLED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            },
+            "description": "> **Careful:** cancels the booking for the patient. It does NOT release it back to the nearby pool. Put it behind a confirmation dialog.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Calculate Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "payment"
+              ]
+            },
+            "description": "Calculates the total payable amount including base fee + extra items. Returns payment UPI/QR code string/URL.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"extraItems\": [\n    {\n      \"name\": \"Injection Administration\",\n      \"price\": 150\n    },\n    {\n      \"name\": \"Sterile Dressing Kit\",\n      \"price\": 80\n    }\n  ],\n  \"items\": [\n    {\n      \"name\": \"Injection Administration\",\n      \"price\": 150\n    },\n    {\n      \"name\": \"Sterile Dressing Kit\",\n      \"price\": 80\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Mark Payment Complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/payment/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "payment",
+                "complete"
+              ]
+            },
+            "description": "Marks the payment status based on whether patient paid via CASH or ONLINE.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMode\": \"CASH\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Request Close OTP",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/close/request-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "close",
+                "request-otp"
+              ]
+            },
+            "description": "Sends a verification OTP to the patient's phone/WhatsApp to confirm the visit closure.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/close/request-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "partner",
+                    "nurse",
+                    "requests",
+                    "{{requestId}}",
+                    "close",
+                    "request-otp"
+                  ]
+                },
+                "description": "Sends a verification OTP to the patient's phone/WhatsApp to confirm the visit closure.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"OTP sent successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP & Close Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "close"
+              ]
+            },
+            "description": "Verifies the OTP provided by the patient to officially close and mark the request as COMPLETED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"1234\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 Closed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/close",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "partner",
+                    "nurse",
+                    "requests",
+                    "{{requestId}}",
+                    "close"
+                  ]
+                },
+                "description": "Verifies the OTP provided by the patient to officially close and mark the request as COMPLETED.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"1234\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Booking closed successfully\",\n  \"data\": {\n    \"request\": {\n      \"id\": \"{{requestId}}\",\n      \"status\": \"COMPLETED\"\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Reschedule (provider)",
+      "description": "The assigned nurse can move a visit. Shared route under /api/v1/bookings — NOT under /partner/nurse. requestId here is the same booking id.",
+      "item": [
+        {
+          "name": "Reschedule Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiBase}}/bookings/{{requestId}}/reschedule",
+              "host": [
+                "{{apiBase}}"
+              ],
+              "path": [
+                "bookings",
+                "{{requestId}}",
+                "reschedule"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"newScheduledAt\": \"2026-08-01T09:30:00.000Z\"\n}"
+            },
+            "description": "Moves the visit to a new date/time. Accepts newScheduledAt or scheduledAt (ISO)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{requestId}}/reschedule",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "bookings",
+                    "{{requestId}}",
+                    "reschedule"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"newScheduledAt\": \"2026-08-01T09:30:00.000Z\"\n}"
+                },
+                "description": "Moves the visit to a new date/time. Accepts newScheduledAt or scheduledAt (ISO)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Booking rescheduled\",\n  \"data\": {\n    \"booking\": {\n      \"id\": \"{{requestId}}\",\n      \"status\": \"ACCEPTED\",\n      \"scheduledAt\": \"2026-08-01T09:30:00.000Z\"\n    }\n  }\n}"
+            },
+            {
+              "name": "403 Not yours",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiBase}}/bookings/{{requestId}}/reschedule",
+                  "host": [
+                    "{{apiBase}}"
+                  ],
+                  "path": [
+                    "bookings",
+                    "{{requestId}}",
+                    "reschedule"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  },
+                  "raw": "{\n  \"newScheduledAt\": \"2026-08-01T09:30:00.000Z\"\n}"
+                },
+                "description": "Moves the visit to a new date/time. Accepts newScheduledAt or scheduledAt (ISO)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"fail\",\n  \"message\": \"You can only reschedule bookings assigned to you.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. New APIs",
+      "item": [
+        {
+          "name": "Get Analytics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "analytics"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Transactions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "transactions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reschedule Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/reschedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "requests",
+                "{{requestId}}",
+                "reschedule"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduledAt\": \"2026-08-25T10:00:00Z\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Profile (Draft)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partner",
+                "nurse",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Experienced nurse\",\n  \"gender\": \"FEMALE\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "AUTO_FILLED_BY_LOGIN",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "AUTO_FILLED_BY_NEARBY",
+      "type": "string"
+    },
+    {
+      "key": "latitude",
+      "value": "22.71328",
+      "type": "string"
+    },
+    {
+      "key": "longitude",
+      "value": "88.47518",
+      "type": "string"
+    },
+    {
+      "key": "radiusKm",
+      "value": "15",
+      "type": "string"
+    },
+    {
+      "key": "apiBase",
+      "value": "{{baseUrl}}/api/v1",
+      "type": "string"
+    }
+  ]
+}

@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Docnity Physiotherapy Provider API",
+    "description": "API collection for Physiotherapist providers in the Docnity Partner App. Note: Since Physiotherapists and Nurses both operate under the home-care booking dispatch system, they share the same provider API endpoints under `/api/v1/partner/nurse`. The system routes Physiotherapy bookings (serviceType: 'PHYSIOTHERAPY') to Physiotherapist staff (staffType: 'PHYSIOTHERAPIST').",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register Provider",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. John Physio\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"john.physio@docnity.com\",\n  \"password\": \"physio123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login Provider",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.physio@docnity.com\",\n  \"password\": \"physio123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile & Location",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Toggle Online Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOnline\": true,\n  \"latitude\": 22.5726,\n  \"longitude\": 88.3639\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/profile/toggle-status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "profile", "toggle-status"]
+            }
+          }
+        },
+        {
+          "name": "Register Device Token (Push Notifications)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcmToken\": \"abc123token\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/device-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "device-token"]
+            }
+          }
+        },
+        {
+          "name": "Update Live Location",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 22.5730,\n  \"longitude\": 88.3640,\n  \"heading\": 0,\n  \"speed\": 15,\n  \"accuracy\": 10\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/location",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "location"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Booking Dispatch & Execution",
+      "item": [
+        {
+          "name": "Get Nearby Unassigned Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/nearby?radiusKm=15&latitude=22.5726&longitude=88.3639",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "nearby"],
+              "query": [
+                { "key": "radiusKm", "value": "15" },
+                { "key": "latitude", "value": "22.5726" },
+                { "key": "longitude", "value": "88.3639" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Accept Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/accept",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}", "accept"]
+            }
+          }
+        },
+        {
+          "name": "Get Assigned Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests?page=1&limit=10&statusFilter=ACCEPTED",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "statusFilter", "value": "ACCEPTED" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Assigned Booking by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Booking Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"EN_ROUTE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}", "status"]
+            },
+            "description": "Statuses: EN_ROUTE, IN_PROGRESS, COMPLETED, CANCELLED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment & Completion",
+      "item": [
+        {
+          "name": "Calculate Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"extraItems\": [\n    { \"name\": \"Extra Tape\", \"price\": 50 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/payment",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}", "payment"]
+            }
+          }
+        },
+        {
+          "name": "Mark Payment Complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMode\": \"CASH\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/payment/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}", "payment", "complete"]
+            }
+          }
+        },
+        {
+          "name": "Request OTP to Close",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/close/request-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}", "close", "request-otp"]
+            }
+          }
+        },
+        {
+          "name": "Close Booking with OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/partner/nurse/requests/{{requestId}}/close",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "partner", "nurse", "requests", "{{requestId}}", "close"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "YOUR_BEARER_TOKEN_HERE",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "INSERT_BOOKING_UUID",
+      "type": "string"
+    }
+  ]
+}

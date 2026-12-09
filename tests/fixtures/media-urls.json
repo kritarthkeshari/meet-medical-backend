@@ -1,0 +1,98 @@
+[
+  {
+    "input": "services/a.jpg",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg"
+  },
+  {
+    "input": " metadata-icons/a b.png ",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/metadata-icons/a%20b.png"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/lab_tests/a%20b.png?v=2#photo",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/lab_tests/a%20b.png?v=2#photo"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.amazonaws.com/care-team/a.jpg",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/care-team/a.jpg"
+  },
+  {
+    "input": "https://s3.ap-south-1.amazonaws.com/docnity-s3-bucket/services/a.jpg",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg"
+  },
+  {
+    "input": "//docnity-s3-bucket.s3.ap-south-1.amazonaws.com/services/a.jpg",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg"
+  },
+  {
+    "input": "lab-reports/a.pdf",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/lab-reports/a.pdf"
+  },
+  {
+    "input": "registrations/docs/a.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/registrations/docs/a.jpg"
+  },
+  {
+    "input": "provider-documents/a.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/provider-documents/a.jpg"
+  },
+  {
+    "input": "unknown/a.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/unknown/a.jpg"
+  },
+  {
+    "input": "services/%2e%2e/reports/a.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/services/%2e%2e/reports/a.jpg"
+  },
+  {
+    "input": "services/%ZZ.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/services/%ZZ.jpg"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/services/a.jpg?X-Amz-Signature=abc&X-Amz-Expires=300",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/services/a.jpg?AWSAccessKeyId=a&Signature=x%2By&Expires=99",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg"
+  },
+  {
+    "input": "https://other.s3.ap-south-1.amazonaws.com/services/a.jpg",
+    "expected": "https://other.s3.ap-south-1.amazonaws.com/services/a.jpg"
+  },
+  {
+    "input": "https://example.com/a.jpg",
+    "expected": "https://example.com/a.jpg"
+  },
+  {
+    "input": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg",
+    "expected": "https://dwp5n84g9htzk.cloudfront.net/services/a.jpg"
+  },
+  {
+    "input": "data:image/png;base64,abc",
+    "expected": "data:image/png;base64,abc"
+  },
+  {
+    "input": "blob:https://docnity.in/id",
+    "expected": "blob:https://docnity.in/id"
+  },
+  {
+    "input": "https://api-docnity.digontom.com/api/v1/uploads/view?key=registrations%2Fdocs%2Fa.jpg",
+    "expected": "https://api-docnity.digontom.com/api/v1/uploads/view?key=registrations%2Fdocs%2Fa.jpg"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/lab-reports/a.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/lab-reports/a.jpg"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com.attacker.test/services/a.jpg",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com.attacker.test/services/a.jpg"
+  },
+  {
+    "input": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/prescriptions/a.pdf?X-Amz-Signature=abc&X-Amz-Expires=300",
+    "expected": "https://docnity-s3-bucket.s3.ap-south-1.amazonaws.com/prescriptions/a.pdf?X-Amz-Signature=abc&X-Amz-Expires=300"
+  },
+  {
+    "input": "https://example.com/a.jpg?X-Amz-Signature=abc",
+    "expected": "https://example.com/a.jpg?X-Amz-Signature=abc"
+  }
+]

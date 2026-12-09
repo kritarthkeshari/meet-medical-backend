@@ -1,0 +1,73 @@
+{
+  "title": "Cancellation & Refund Policy",
+  "version": "2026-11-09",
+  "effectiveDate": "9 November 2026",
+  "contactEmail": "docnitycare@gmail.com",
+ 
+  "summary": "You can cancel a booking free of charge until an expert is assigned to it. Once an expert is assigned, the booking can no longer be cancelled. If we are unable to complete your booking, we refund what you paid for the service you did not receive.",
+  "sections": [
+    {
+      "id": "scope",
+      "title": "1. What this policy covers",
+      "paragraphs": [
+        "This policy applies to home-care services booked through the Docnity app or website, including doctor visits and consultations, nursing care, caretaker services, physiotherapy and lab tests. By confirming a booking, you agree to this policy.",
+        "An \"expert\" means the doctor, nurse, caretaker, physiotherapist, lab technician or other professional assigned to your booking."
+      ]
+    },
+    {
+      "id": "before-assignment",
+      "title": "2. Cancelling before an expert is assigned",
+      "paragraphs": [
+        "You can cancel from My Bookings at no charge for as long as no expert has been assigned. Any amount you have already paid is returned, because the booking will not go ahead."
+      ]
+    },
+    {
+      "id": "after-assignment",
+      "title": "3. After an expert is assigned",
+      "paragraphs": [
+        "Once your booking shows an assigned expert, it can no longer be cancelled. That expert's time has been reserved for you, and they may already be preparing or travelling to your address.",
+        "If the time no longer suits you, you may be able to reschedule from My Bookings until your expert has set off, subject to availability."
+      ]
+    },
+    {
+      "id": "refunds",
+      "title": "4. When you receive a refund",
+      "paragraphs": [
+        "Refunds are issued when we are unable to complete your booking. For example:",
+        "- No expert is available and we cannot arrange a suitable replacement",
+        "- Your assigned expert cannot attend and we cannot arrange a replacement at a time that works for you",
+        "- The service cannot be provided at your address",
+        "- Docnity cancels the booking for any reason",
+        "- You were charged more than once, or charged for a booking that was not created",
+        "For a plan with several visits or days, if we cannot complete the plan, we refund the part you paid for and did not receive."
+      ]
+    },
+    {
+      "id": "no-refund",
+      "title": "5. When a refund does not apply",
+      "paragraphs": [
+        "A refund is not issued where we were able to provide the service, including when:",
+        "- You change your mind after an expert has been assigned",
+        "- The patient is unavailable, or no one can be reached at the address when the expert arrives",
+        "- The address or patient details provided were incorrect and the visit could not take place because of this",
+        "- The service has already been completed"
+      ]
+    },
+    {
+      "id": "how-paid",
+      "title": "6. How refunds are paid",
+      "paragraphs": [
+        "Refunds go back the way you paid. Amounts paid from your Docnity Wallet return to your wallet, and online payments return to your original payment method. Banks and payment providers can take a few working days to show the amount in your account.",
+        "If you chose to pay by cash on visit and have not paid anything, there is nothing to refund."
+      ]
+    },
+    {
+      "id": "help",
+      "title": "7. Need help?",
+      "paragraphs": [
+        "To ask about a cancellation or refund, raise a support ticket from your booking in the app, or email docnitycare@gmail.com with your booking number.",
+        "Nothing in this policy limits any rights you have under applicable consumer protection law."
+      ]
+    }
+  ]
+}

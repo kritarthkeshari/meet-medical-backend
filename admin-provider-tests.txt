@@ -1,0 +1,7 @@
+Running one project: unit
+
+Test Suites: 2 passed, 2 total
+Tests:       59 passed, 59 total
+Snapshots:   0 total
+Time:        24.249 s
+Ran all test suites matching admin-provider-profile|provider-profile-policy|provider-profile-completion.

@@ -1,0 +1,426 @@
+{
+  "info": {
+    "name": "Docnity Partner App",
+    "description": "API Collection for the Docnity Partner App.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://kjky729pqvgc81kv14ylfp8z.187.127.157.13.sslip.io/api/v1/partner/doctor",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "ENTER_YOUR_JWT_TOKEN",
+      "type": "string"
+    },
+    {
+      "key": "bookingId",
+      "value": "ENTER_BOOKING_ID",
+      "type": "string"
+    },
+    {
+      "key": "roomId",
+      "value": "ENTER_CHAT_ROOM_ID",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Doctor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. John Doe\",\n  \"dob\": \"1985-06-15T00:00:00.000Z\",\n  \"gender\": \"MALE\",\n  \"phone\": \"9876543210\",\n  \"medicalCouncilRegNo\": \"MCR-12345\",\n  \"clinicName\": \"LifeCare Clinic\",\n  \"address\": {\n    \"label\": \"clinic\",\n    \"text\": \"123 Health St, City\"\n  },\n  \"email\": \"doctor@example.com\",\n  \"password\": \"password123\",\n  \"confirmPassword\": \"password123\",\n  \"numberVerified\": true,\n  \"educations\": [\n    {\n      \"degreeName\": \"MBBS\",\n      \"universityName\": \"State Medical University\",\n      \"yearOfCompletion\": \"2010\",\n      \"type\": \"MEDICAL\"\n    }\n  ],\n  \"documents\": [\n    {\n      \"documentType\": \"PROFILE_PHOTO\",\n      \"fileUrl\": \"https://example.com/photo.jpg\"\n    },\n    {\n      \"documentType\": \"DEGREE_VERIFICATION\",\n      \"fileUrl\": \"https://example.com/degree.pdf\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["register"]
+            }
+          }
+        },
+        {
+          "name": "Login Doctor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Get Current Bookings",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/current?consultationType=ALL&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "current"],
+              "query": [
+                { "key": "consultationType", "value": "ALL" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get History Bookings",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/history?consultationType=ALL&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "history"],
+              "query": [
+                { "key": "consultationType", "value": "ALL" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Booking Details",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingId}}"]
+            }
+          }
+        },
+        {
+          "name": "Approve Booking",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingId}}", "approve"]
+            }
+          }
+        },
+        {
+          "name": "Reject Booking",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Not available at this time.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}/reject",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingId}}", "reject"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultation",
+      "item": [
+        {
+          "name": "Submit Consultation Summary",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isCompleted\": true,\n  \"vitals\": {\n    \"bloodPressure\": \"120/80\",\n    \"heartRate\": \"72\",\n    \"bloodSugar\": \"95\"\n  },\n  \"summary\": \"Patient presented with mild fever and sore throat.\",\n  \"doctorNote\": \"Drink plenty of fluids.\",\n  \"followUpRequired\": true,\n  \"nextVisitDate\": \"2024-12-01T10:00:00.000Z\",\n  \"prescriptionUrl\": \"https://example.com/prescription.pdf\",\n  \"medications\": [\n    {\n      \"medicineName\": \"Paracetamol 500mg\",\n      \"dose\": \"1 tablet\",\n      \"duration\": \"3 days\",\n      \"frequency\": \"Twice a day\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}/consultation",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingId}}", "consultation"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "Get Wallet & Transactions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wallet",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["profile"]
+            }
+          }
+        },
+        {
+          "name": "Edit Public Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Experienced general physician with over 10 years of practice.\",\n  \"experienceYears\": 12,\n  \"profilePicUrl\": \"https://example.com/new-photo.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profile/public",
+              "host": ["{{baseUrl}}"],
+              "path": ["profile", "public"]
+            }
+          }
+        },
+        {
+          "name": "Request Private Profile Edit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newemail@example.com\",\n  \"phone\": \"1122334455\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profile/private",
+              "host": ["{{baseUrl}}"],
+              "path": ["profile", "private"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "Get My Reviews",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Ecosystem",
+      "item": [
+        {
+          "name": "Get Chat Rooms",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/chats",
+              "host": ["{{baseUrl}}"],
+              "path": ["chats"]
+            }
+          }
+        },
+        {
+          "name": "Get Chat Messages",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/chats/{{roomId}}/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["chats", "{{roomId}}", "messages"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

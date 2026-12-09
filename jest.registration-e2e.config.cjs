@@ -1,0 +1,1 @@
+module.exports={preset:'ts-jest',testEnvironment:'node',testMatch:['<rootDir>/tests/integration/provider-registration.real.test.ts'],testTimeout:30000,clearMocks:true,moduleNameMapper:{'^firebase-admin/(.*)$':'<rootDir>/tests/mocks/firebase-admin.ts'}};
